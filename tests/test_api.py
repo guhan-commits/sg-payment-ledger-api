@@ -27,6 +27,7 @@ def override_get_db():
 
 app.dependency_overrides[get_db] = override_get_db
 client = TestClient(app)
+HEADERS = {"X-API-Key": "dev-local-key-change-me"}
 
 
 def test_health_check():
@@ -53,12 +54,21 @@ def test_create_payment_and_fetch_highest_exception():
         "reason": "Exceeds SGD 50k threshold",
     }
 
-    assert client.post("/payments", json=low_exc).status_code == 201
-    assert client.post("/payments", json=high_exc).status_code == 201
+    assert client.post("/payments", json=low_exc, headers=HEADERS).status_code == 201
+    assert client.post("/payments", json=high_exc, headers=HEADERS).status_code == 201
 
-    exceptions = client.get("/payments/exceptions").json()
+    exceptions_resp = client.get("/payments/exceptions", headers=HEADERS)
+    assert exceptions_resp.status_code == 200
+    exceptions = exceptions_resp.json()
     assert len(exceptions) == 2
 
-    highest = client.get("/payments/exceptions/highest").json()
+    highest_resp = client.get("/payments/exceptions/highest", headers=HEADERS)
+    assert highest_resp.status_code == 200
+    highest = highest_resp.json()
     assert highest["tx_id"] == "SG-FAST-2026-0002"
     assert Decimal(highest["amount_sgd"]) == Decimal("85000.50")
+
+
+def test_missing_api_key_returns_401():
+    resp = client.get("/payments/exceptions")
+    assert resp.status_code == 401

@@ -3,6 +3,7 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 from app import models, schemas
+from app.auth import verify_api_key
 from app.database import Base, engine, get_db
 
 # Creates tables on startup if missing (demo convenience; real banks use Alembic migrations).
@@ -22,6 +23,7 @@ def health_check():
     response_model=schemas.PaymentResponse,
     status_code=status.HTTP_201_CREATED,
     tags=["Payments"],
+    dependencies=[Depends(verify_api_key)],
 )
 def create_payment(payload: schemas.PaymentCreate, db: Session = Depends(get_db)):
     """Persist a payment idempotently; return 409 if tx_id was already processed."""
@@ -44,6 +46,7 @@ def create_payment(payload: schemas.PaymentCreate, db: Session = Depends(get_db)
     "/payments/exceptions",
     response_model=List[schemas.PaymentResponse],
     tags=["Exceptions"],
+    dependencies=[Depends(verify_api_key)],
 )
 def list_exceptions(db: Session = Depends(get_db)):
     """Return all payments needing review/escalation, newest first."""
@@ -59,6 +62,7 @@ def list_exceptions(db: Session = Depends(get_db)):
     "/payments/exceptions/highest",
     response_model=schemas.PaymentResponse,
     tags=["Exceptions"],
+    dependencies=[Depends(verify_api_key)],
 )
 def get_highest_value_exception(db: Session = Depends(get_db)):
     """Return the single highest-value pending exception (404 if the queue is empty)."""
