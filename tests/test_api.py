@@ -72,3 +72,13 @@ def test_create_payment_and_fetch_highest_exception():
 def test_missing_api_key_returns_401():
     resp = client.get("/payments/exceptions")
     assert resp.status_code == 401
+
+
+def test_threshold_boundary():
+    for tx_id, amount, expected in [
+        ("LIMIT-1", "50000.00", "SETTLED"),
+        ("LIMIT-2", "50000.01", "PENDING_HITL"),
+    ]:
+        body = {"tx_id": tx_id, "rail": "FAST", "amount_sgd": amount}
+        res = client.post("/payments", json=body, headers=HEADERS)
+        assert res.json()["status"] == expected

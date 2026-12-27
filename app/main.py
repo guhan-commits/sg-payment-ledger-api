@@ -34,8 +34,14 @@ def create_payment(payload: schemas.PaymentCreate, db: Session = Depends(get_db)
             detail=f"Transaction '{payload.tx_id}' already exists.",
         )
 
+
+
     # payload.model_dump() passes validated Python types (including Decimal) into ORM.
-    payment = models.Payment(**payload.model_dump())
+    data = payload.model_dump()
+    if data["amount_sgd"] > 50000:
+        data["status"] = "PENDING_HITL"
+    payment = models.Payment(**data)
+
     db.add(payment)
     db.commit()
     db.refresh(payment)
