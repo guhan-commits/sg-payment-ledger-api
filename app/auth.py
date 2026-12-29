@@ -4,7 +4,7 @@ from fastapi import Security, HTTPException, status
 from fastapi.security import APIKeyHeader
 
 API_KEY_HEADER = APIKeyHeader(name="X-API-Key", auto_error=False)
-EXPECTED_API_KEY = os.getenv("LEDGER_API_KEY", "dev-local-key-change-me")
+EXPECTED_API_KEY = os.environ["LEDGER_API_KEY"]
 
 
 def verify_api_key(api_key: str | None = Security(API_KEY_HEADER)) -> str:

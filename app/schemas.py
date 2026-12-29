@@ -14,7 +14,7 @@ class PaymentCreate(BaseModel):
     tx_id: str = Field(..., examples=["SG-FAST-2026-0001"])
     rail: PaymentRail = Field(..., examples=["FAST"])
     # Decimal + gt=0 rejects negative/zero values and avoids float precision drift.
-    amount_sgd: Decimal = Field(..., gt=0, examples=["12500.50"])
+    amount_sgd: Decimal = Field(..., gt=0, max_digits=14, decimal_places=2, examples=["12500.50"])
     status: PaymentStatus = Field(default="SETTLED", examples=["EXCEPTION"])
     iso_code: Optional[ISOCode] = Field(default=None, examples=["AC01"])
     reason: Optional[str] = Field(default=None, examples=["Incorrect account number"])

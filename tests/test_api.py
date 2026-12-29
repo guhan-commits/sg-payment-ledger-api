@@ -3,6 +3,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
+
+import os
+os.environ["LEDGER_API_KEY"] = "test-key"
 from app.database import Base, get_db
 from app.main import app
 
@@ -27,7 +30,7 @@ def override_get_db():
 
 app.dependency_overrides[get_db] = override_get_db
 client = TestClient(app)
-HEADERS = {"X-API-Key": "dev-local-key-change-me"}
+HEADERS = {"X-API-Key": "test-key"}
 
 
 def test_health_check():
@@ -82,3 +85,13 @@ def test_threshold_boundary():
         body = {"tx_id": tx_id, "rail": "FAST", "amount_sgd": amount}
         res = client.post("/payments", json=body, headers=HEADERS)
         assert res.json()["status"] == expected
+
+
+def test_duplicate_returns_409():
+    body = {"tx_id": "DUP-1", "rail": "FAST", "amount_sgd": "10.00"}
+    assert client.post("/payments", json=body, headers=HEADERS).status_code == 201
+    assert client.post("/payments", json=body, headers=HEADERS).status_code == 409
+
+def test_three_decimals_rejected():
+    body = {"tx_id": "DEC-1", "rail": "FAST", "amount_sgd": "10.129"}
+    assert client.post("/payments", json=body, headers=HEADERS).status_code == 422
